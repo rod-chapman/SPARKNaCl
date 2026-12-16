@@ -115,6 +115,15 @@ is
      with Global => null;
 
 
+   --  True if and only if S, read as a little-endian integer, is
+   --  less than L. RFC 8032 section 5.1.7 requires a signature to be
+   --  rejected if this is not the case.
+   --
+   --  S comes from a signature, which is public, so this function does
+   --  not need to run in constant time.
+   function Scalar_Is_Canonical (S : in Bytes_32) return Boolean
+     with Global => null;
+
    --============================================
    --  Local subprogram bodies
    --============================================
@@ -1995,6 +2004,22 @@ is
 
 
 
+   function Scalar_Is_Canonical (S : in Bytes_32) return Boolean
+   is
+   begin
+      --  Compare from the most significant byte down. The first byte
+      --  that differs decides the result.
+      for I in reverse Index_32 loop
+         if I64 (S (I)) < L (I) then
+            return True;
+         elsif I64 (S (I)) > L (I) then
+            return False;
+         end if;
+      end loop;
+
+      return False; --  S = L
+   end Scalar_Is_Canonical;
+
    --============================================
    --  Exported subprogram bodies
    --============================================
@@ -2258,6 +2283,16 @@ is
    begin
       MLen := -1;
       if SM'Length < 64 then
+         M := (others => 0);
+         Status := False;
+         --  No sanitization required before this return
+         return;
+      end if;
+
+      --  RFC 8032 section 5.1.7 step 1: reject S >= L. Without this
+      --  check, replacing S by S + L gives a second valid signature for
+      --  the same message and key.
+      if not Scalar_Is_Canonical (SM (32 .. 63)) then
          M := (others => 0);
          Status := False;
          --  No sanitization required before this return

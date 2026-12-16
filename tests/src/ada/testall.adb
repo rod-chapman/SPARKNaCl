@@ -29,6 +29,7 @@ with Secretbox8;
 with Secretbox9;
 with Secretbox10;
 with Sign;
+with Sign2;
 with Stream;
 with Stream2;
 with Stream3;
@@ -102,6 +103,8 @@ begin
    Secretbox10;
    Put_Line ("Sign");
    Sign;
+   Put_Line ("Sign2");
+   Sign2;
    Put_Line ("Stream");
    Stream;
    Put_Line ("Stream2");
